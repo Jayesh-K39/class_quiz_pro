@@ -66,10 +66,9 @@ router.get('/health', async (request, response)=>{
 		await pool.query('select 1')
 		response.status(200).json({status:'OK'})
 	}
-	catch{
+	catch(err){
+		console.log(err)
 		response.status(500).json({status:'Inactive'})
 	}
 })
-
-
 export default router
