@@ -73,10 +73,10 @@ function QuizList({ onSelect }) {
 
 	async function launch(quizId) {
 		let time = await prompt('How many seconds should each question take?')
-		if (time === false) return;
+		if(time == null)return;
 		time = Number(time)
-		if (!time) return toast.error('Please enter a valid time limit');
-		if (!Number.isInteger(time) || time <= 0) return toast.error('Please enter positive integer time limit only (e.g. 10,20,30,etc.)');
+		if (!Number.isInteger(time)) return toast.error('Please enter a valid time limit');
+		if (time <= 0) return toast.error('Please enter positive integer time limit only (e.g. 10,20,30,etc.)');
 		socket.connect()
 		socket.emit('create_session', { quizId, timePerQuestion: time })
 		socket.once('session_created', ({ roomCode }) => {
