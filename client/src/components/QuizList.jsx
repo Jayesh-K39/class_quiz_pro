@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { socket } from '../socket.js'
+import Loader from './Loader'
+import {quizApi} from '../api/quizzes'
 import DeleteIcon from '../icons/delIcon'
 import EditIcon from '../icons/EditIcon'
 import StartIcon from '../icons/StartIcon'
@@ -13,55 +15,61 @@ import IconButton from './ui/IconButton'
 function QuizList({ onSelect }) {
 	const { confirm, prompt } = useModal()
 	const navigate = useNavigate()
+	const [loading, setLoading] = useState(true)
 	const [quizzes, setQuizzes] = useState([])
 
-	async function getQuizzes() {
-		const response = await fetch(`${import.meta.env.VITE_API_URL}/quizzes`, {
-			method: 'GET',
-			headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+//-------------------------------------------------------------------------------------------------------------
 
+	useEffect(()=>{
+		let isMounted = true;
+		setLoading(true)
+		quizApi.getQuizzes()
+		.then(data => {
+	    	if(isMounted) setQuizzes(data.quizzes || [])
+	    })
+		.catch(console.error)
+		.finally(()=>{
+			if(isMounted)setLoading(false);
 		})
-		if (!response.ok) return;
-		const data = await response.json()
-		setQuizzes(data.quizzes)
-	}
+		return ()=> {isMounted = false;}
+	}, [])
+
+//-------------------------------------------------------------------------------------------------------------
 
 	async function create() {
 		const title = await prompt('Enter the title for your quiz here: ')
-
-		if (!title) return;
-		const response = await fetch(`${import.meta.env.VITE_API_URL}/quizzes`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
-			body: JSON.stringify({ title })
-		})
-		if (!response.ok) return;
-		getQuizzes()
+		if (typeof title !== 'string' || !title.trim()) return;
+		try{
+			await quizApi.add(title.trim());
+			const response = await quizApi.getQuizzes();
+			setQuizzes(response.quizzes);
+		}catch(err){toast.error(err.message);}
 	}
 
-	async function edit(id) {
-		const quiz = quizzes.find(q => q.id === id)
-		const update = await prompt('Enter the updated title for the quiz here: ', quiz.title)
-		if (!update) return;
-		const response = await fetch(`${import.meta.env.VITE_API_URL}/quizzes/${id}`, {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
-			body: JSON.stringify({ update })
-		})
-		if (!response.ok) return;
-		getQuizzes()
+//-------------------------------------------------------------------------------------------------------------
+
+	async function edit(id, title) {
+		const newTitle = await prompt('Enter the updated title for the quiz here: ', title)
+		if (typeof newTitle !== 'string' || !newTitle?.trim()) return;
+		try{
+			await quizApi.updateTitle(id, newTitle.trim())
+			setQuizzes(prev => prev.map(qz => qz.id === id ? {...qz, title:newTitle.trim()} : qz))
+		}catch(err){toast.error(err.message)}
 	}
+
+//------------------------------------------------------------------------------------------------------------- 
 
 	async function Delete(id, title) {
 		const confirmation = await confirm(`Are you sure you want to delete the quiz titled: '${title}'?`)
 		if (!confirmation) return;
-		const response = await fetch(`${import.meta.env.VITE_API_URL}/quizzes/${id}`, {
-			method: 'DELETE',
-			headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-		})
-		if (!response.ok) return;
-		getQuizzes()
+		try{
+			await quizApi.Delete(id)
+			setQuizzes(prev => prev.filter(qz => qz.id !== id))
+		}
+		catch(err){toast.error(err.message)}
+
 	}
+//-------------------------------------------------------------------------------------------------------------
 
 	async function launch(quizId) {
 		let time = await prompt('How many seconds should each question take?')
@@ -82,12 +90,15 @@ function QuizList({ onSelect }) {
 		})
 	}
 
-	useEffect(() => { getQuizzes() }, [])
+//-------------------------------------------------------------------------------------------------------------
+
 	return (
 		<Panel tone="solid" className="flex max-h-[80vh] w-[90vw] max-w-lg flex-col gap-3">
-			<div className="text-center font-bold">
+			{loading && <Loader message='Loading Quizzes...' variant='dots'/>}
+
+			{!loading && <div className="text-center font-bold">
 				{quizzes.length > 0 ? 'Your Quizzes' : 'No quizzes created yet 😴'}
-			</div>
+			</div>}
 
 			<div className="flex flex-col gap-2 overflow-y-auto">
 				{quizzes.map((quiz, index) => (
@@ -101,7 +112,7 @@ function QuizList({ onSelect }) {
 						</IconButton>
 
 						<IconButton tone="accent"
-							onClick={(e) => { e.stopPropagation(); edit(quiz.id) }}>
+							onClick={(e) => { e.stopPropagation(); edit(quiz.id, quiz.title) }}>
 							<EditIcon />
 						</IconButton>
 
@@ -113,8 +124,13 @@ function QuizList({ onSelect }) {
 
 				))}
 			</div>
+			
 
-			<Button className="w-full" onClick={create}>+ Create a new Quiz</Button>
+
+
+			{loading ? '' : 
+				<Button className="w-full" onClick={create}>+ Create a new Quiz</Button>
+			}
 		</Panel>
 	)
 }

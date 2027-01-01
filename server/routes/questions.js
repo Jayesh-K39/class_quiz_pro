@@ -3,6 +3,7 @@ import verifier from '../middleware/verifier.js'
 import pool from '../db.js'
 const router = express.Router()
 
+// Updating a question title:
 router.put('/:id', verifier, async (request, response)=>{
 	const update = request.body.update?.trim()
 	if(!update)return response.sendStatus(400)
@@ -19,6 +20,7 @@ router.put('/:id', verifier, async (request, response)=>{
 	catch{response.sendStatus(500)}
 })
 
+// Deleting a question:
 router.delete('/:id', verifier, async (request, response)=>{
 	try{
 		const [question] = await pool.query(

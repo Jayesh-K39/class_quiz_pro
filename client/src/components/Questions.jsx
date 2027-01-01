@@ -1,6 +1,7 @@
 import {useState, useEffect} from 'react'
 import { useModal } from '../wrappers/ModalProvider'
 import {questionApi} from '../api/questions'
+import Loader from './Loader'
 import IconButton from './ui/IconButton'
 import Button from './ui/Button'
 import AddQuestionModal from './AddQuestionModal'
@@ -19,6 +20,7 @@ export default function Questions({quiz}){
 	const {confirm, prompt} = useModal()
 
 	useEffect(()=>{
+		
 		if(!quiz?.id)return;
 
 		let isMounted = true;
@@ -34,6 +36,8 @@ export default function Questions({quiz}){
 		return ()=> {isMounted = false;}
 	}, [quiz?.id])
 
+// -------------------------------------------------------------------
+
 	async function editQuestion(qid, title){
 		const newTitle = await prompt('Enter the updated question title here: ', title)
 		if(typeof newTitle !== 'string' || !newTitle?.trim())return;
@@ -42,6 +46,8 @@ export default function Questions({quiz}){
 			setQuestions(prev => prev.map(q => q.id === qid ? {...q, question_text:newTitle.trim()} : q))
 		}catch(err){toast.error(err.message)}
 	}
+
+// -------------------------------------------------------------------
 
 	async function deleteQuestion(qid, title){
 		const confirmation = await confirm('Are you sure you want to delete this question? ', title)
@@ -56,9 +62,13 @@ export default function Questions({quiz}){
 		setExpandedQid((prevId)=> (prevId === qid ? null : qid))
 	}
 	
+// -------------------------------------------------------------------
+
 	return(
 		<div className='flex flex-col gap-2 overflow-y-auto'>
-			{questions.map((question, index)=>{
+			{loading ? <Loader message='Loading Questions...' variant='dots'/> : ''}
+ 			{questions.map((question, index)=>{
+ 				
 				const isOpen = expandedQid === question.id
 				return(
 					<div  key={question.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
@@ -87,7 +97,9 @@ export default function Questions({quiz}){
 				)
 
 			})}
-			<Button className="w-full" onClick={() => { setIsAddOpen(true) }}>+ Add a new question</Button>
+
+			{loading ? '' : 
+			<Button className="w-full" onClick={() => { setIsAddOpen(true) }}>+ Add a new question</Button>}
 			<AddQuestionModal
 				quizId={quiz.id}
 				isOpen={isAddOpen}

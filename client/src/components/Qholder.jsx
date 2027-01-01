@@ -10,7 +10,7 @@ export default function Qholder({ quiz, onBack }) {
 					<div className="relative text-center font-bold">
 						{quiz.title}
 						<button onClick={onBack} className="absolute left-0 top-0 cursor-pointer text-slate-400 hover:text-white">
-							<BackIcon />
+							<BackIcon/>
 						</button>
 				   </div>
 				   <Questions quiz={quiz}/>

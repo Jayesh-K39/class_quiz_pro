@@ -6,6 +6,8 @@ import verifier from '../middleware/verifier.js'
 import {authLimiter} from '../middleware/rate_limiter.js'
 const router = express.Router()
 
+// ------------------------------------------------------------------------------
+// Login as a teacher:
 router.post('/login', authLimiter ,async (request, response)=>{
 	const email = request.body.email?.trim()
 	const password = request.body.password
@@ -29,6 +31,8 @@ router.post('/login', authLimiter ,async (request, response)=>{
 	catch(err){console.log(err); response.sendStatus(500)}
 })
 
+// ------------------------------------------------------------------------------
+// Create a new teacher account:
 router.post('/register', authLimiter, async (request, response)=>{
 	const email = request.body.email?.trim().toLowerCase()
 	const password = request.body.password
@@ -47,6 +51,8 @@ router.post('/register', authLimiter, async (request, response)=>{
 	}
 })
 
+// ------------------------------------------------------------------------------ 
+// Delete a teacher account:
 router.delete('/', verifier, async (request, response)=>{
 	try{
 		const [result] = await pool.query('delete from teachers where id=?', [request.teacher.id])
@@ -61,6 +67,7 @@ router.delete('/', verifier, async (request, response)=>{
 
 router.get('/verify', verifier, (request, response)=>response.sendStatus(200))
 
+// ------------------------------------------------------------------------------
 router.get('/health', async (request, response)=>{
 	try{
 		await pool.query('select 1')

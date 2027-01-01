@@ -3,6 +3,8 @@ import express from 'express'
 import pool from '../db.js'
 const router = express.Router()
 
+
+//Fetching Quizzes:
 router.get('/', verifier, async (request, response)=>{
 	try{
 		const [quizzes] = 
@@ -12,19 +14,24 @@ router.get('/', verifier, async (request, response)=>{
 	catch{response.sendStatus(500)}
 })
 
+
+// ----------------------------------------------------------------------------------------------- 
+// Adding a quiz:
 router.post('/', verifier, async (request, response)=>{
 	const title = request.body.title?.trim()
 	if(!title)return response.sendStatus(400)
 	try{
 		await pool.query('insert into quizzes (teacher_id, title) values(?,?)',
 		[request.teacher.id,title])
-		response.sendStatus(201)
+		response.sendStatus(201);	
 	}
 	catch{
-		response.sendStatus(500)
+		response.sendStatus(500);
 	}
 })
 
+// -----------------------------------------------------------------------------------------------
+// Updating a Quiz Title:
 router.put('/:id', verifier, async (request, response)=>{
 	const update = request.body.update?.trim()
 	if(!update)return response.sendStatus(400)
@@ -38,6 +45,8 @@ router.put('/:id', verifier, async (request, response)=>{
 	catch{response.sendStatus(500)}
 })
 
+// -----------------------------------------------------------------------------------------------
+// Deleting a Quiz:
 router.delete('/:id', verifier, async (request, response)=>{
 	try{
 		const [result] = await pool.query('delete from quizzes where id=? and teacher_id=?',
@@ -49,6 +58,8 @@ router.delete('/:id', verifier, async (request, response)=>{
 	catch{response.sendStatus(500)}	
 })
 
+// -----------------------------------------------------------------------------------------------
+// Fetching all questions from a quiz:
 router.get('/:id/questions', verifier, async (request, response)=>{
 	try{
 		const [quiz] = await pool.query('select * from quizzes where id=? and teacher_id=?',
@@ -61,7 +72,8 @@ router.get('/:id/questions', verifier, async (request, response)=>{
 	catch{response.sendStatus(500)}
 })
 
-
+// -----------------------------------------------------------------------------------------------
+// Adding a question to a quiz:
 router.post('/:id/questions', verifier, async (request, response)=>{
 
 	const quizId = request.params.id
@@ -110,3 +122,5 @@ router.post('/:id/questions', verifier, async (request, response)=>{
 })
 
 export default router
+
+// -----------------------------------------------------------------------------------------------
